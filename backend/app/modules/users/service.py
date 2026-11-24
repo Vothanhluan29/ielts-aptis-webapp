@@ -31,7 +31,7 @@ class UserService:
     @staticmethod
     async def upload_avatar(db: Session, user: User, file: UploadFile): 
         # 1. Validate file
-        if not file.content_type.startswith("image/"):
+        if not (file.content_type or "").startswith("image/"):
             raise HTTPException(status_code=400, detail="File must be an image")
 
         avatar_url = await upload_file(file, folder_name="avatars")

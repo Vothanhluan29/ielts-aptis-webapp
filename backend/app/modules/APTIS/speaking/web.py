@@ -30,7 +30,7 @@ async def upload_aptis_audio_file(
     file: UploadFile = File(...),
     user = Depends(get_current_user)
 ):
-    if file.content_type not in ALLOWED_AUDIO_TYPES and not file.content_type.startswith("audio/"):
+    if file.content_type not in ALLOWED_AUDIO_TYPES and not (file.content_type or "").startswith("audio/"):
         raise HTTPException(
             status_code=400,
             detail=f"Invalid content type '{file.content_type}'. Must be an audio file."
@@ -48,7 +48,7 @@ async def upload_aptis_image(
     admin = Depends(get_aptis_manager_user)
 ):
     """Upload image files (Part 2, 3, 4)."""
-    if file.content_type not in ALLOWED_IMAGE_TYPES and not file.content_type.startswith("image/"):
+    if file.content_type not in ALLOWED_IMAGE_TYPES and not (file.content_type or "").startswith("image/"):
         raise HTTPException(
             status_code=400,
             detail=f"Invalid content type '{file.content_type}'. Must be an image file."

@@ -1,28 +1,11 @@
-from fastapi import UploadFile, HTTPException, status
-import os
+from fastapi import UploadFile
 
 from app.core.storage import upload_file 
 
 class AptisListeningUtils:
     @staticmethod
     async def save_audio_file(file: UploadFile) -> str:
-        allowed_extensions = {".mp3", ".wav", ".ogg", ".m4a"}
-        file_ext = os.path.splitext(file.filename)[1].lower()
-        
-        if file_ext not in allowed_extensions:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"File format is not allowed. Only accepts: {', '.join(allowed_extensions)}"
-            )
-        audio_url = await upload_file(file, folder_name="aptis_listening")
-        
-        if not audio_url:
-            raise HTTPException(
-                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail="Error occurred while saving the audio file."
-            )
-            
-        return audio_url
+        return await upload_file(file, folder_name="aptis_listening")
 
     @staticmethod
     def normalize_answer(text: str) -> str:

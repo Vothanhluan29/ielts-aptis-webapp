@@ -48,6 +48,13 @@ def start_scheduler():
         replace_existing=True
     )
 
+    from app.modules.IELTS.speaking.services.grading_service import SpeakingGradingService
+    scheduler.add_job(
+        SpeakingGradingService.recover_expired_jobs,
+        "interval", minutes=5, id="recover_speaking_grading_jobs",
+        max_instances=1, coalesce=True, replace_existing=True,
+    )
+
     scheduler.start()
 
     print("Scheduler started.")

@@ -3,7 +3,7 @@ import logging
 from typing import List, Optional
 
 # Third-Party Imports
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +12,7 @@ from app.core.AI.writing_aptis_suggestion import suggestion_service
 from app.core.database import get_db
 from app.core.teacher_scope import ensure_teacher_can_access_student
 from app.core.dependencies import get_aptis_manager_user, get_current_user
+from app.core.storage import upload_file
 
 # Local Application Modules Imports
 from app.modules.APTIS.writing import schemas
@@ -21,6 +22,14 @@ from app.modules.APTIS.writing.services.test_service import AptisWritingTestServ
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/aptis/writing", tags=["Aptis Writing"])
+
+
+@router.post("/admin/upload-image", status_code=status.HTTP_201_CREATED)
+async def upload_writing_image(
+    file: UploadFile = File(...),
+    admin=Depends(get_aptis_manager_user),
+):
+    return {"url": await upload_file(file, "aptis_writing_images")}
 
 
 # =====================================================

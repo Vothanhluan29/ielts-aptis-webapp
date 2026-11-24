@@ -28,7 +28,7 @@ async def upload_audio(
     file: UploadFile = File(...), 
     admin = Depends(get_aptis_manager_user)
 ):
-    if file.content_type not in ALLOWED_AUDIO_TYPES and not file.content_type.startswith("audio/"):
+    if file.content_type not in ALLOWED_AUDIO_TYPES and not (file.content_type or "").startswith("audio/"):
         raise HTTPException(
             status_code=400,
             detail=f"Invalid content type '{file.content_type}'. Must be an audio file."
