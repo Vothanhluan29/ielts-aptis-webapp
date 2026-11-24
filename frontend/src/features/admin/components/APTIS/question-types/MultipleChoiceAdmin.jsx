@@ -92,7 +92,7 @@ const MultipleChoiceAdmin = ({ relativePath, absolutePath, form }) => {
                             danger
                             icon={<DeleteOutlined />}
                             onClick={() => {
-                              remove(field.name);
+                              remove(name);
 
                               const currentAns = form.getFieldValue([
                                 ...absolutePath,
