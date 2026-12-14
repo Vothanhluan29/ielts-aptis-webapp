@@ -130,7 +130,7 @@ const ReadingAptisResultPage = () => {
         testTitle={testDetail?.title}
       />
 
-      <Content className="px-6 pb-8 max-w-4xl mx-auto w-full">
+      <Content className="px-4 md:px-6 pb-8 max-w-7xl mx-auto w-full">
 
         <ScoreHeroCard
           score={scoreVal}
@@ -147,23 +147,63 @@ const ReadingAptisResultPage = () => {
           skillColor="orange"
         />
 
-        {/* ── SINGLE COLUMN LAYOUT ── */}
-        <div className="bg-white/60 backdrop-blur-xl rounded-[2rem] border border-white/80 shadow-xl shadow-orange-500/5 p-5 md:p-8 animate-in fade-in transition-all">
-          <div className="max-w-3xl mx-auto">
-            <div className="flex items-center gap-2 border-b border-slate-100 pb-3 mb-6">
-              <ReadOutlined className="text-orange-500 text-xl" />
-              <Title level={5} style={{ margin: 0, color: '#1e293b' }}>Detailed Explanations</Title>
+        {/* Reading passage and answer review */}
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-6">
+          <section
+            aria-labelledby="reading-passage-heading"
+            className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6 lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+          >
+            <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <ReadOutlined className="text-orange-500 text-lg" />
+              <div>
+                <Title id="reading-passage-heading" level={5} style={{ margin: 0, color: '#1e293b' }}>
+                  Reading passage
+                </Title>
+                {activePart?.title && <Text className="text-xs text-slate-500">{activePart.title}</Text>}
+              </div>
             </div>
-            
+
+            {activePart?.content?.trim() ? (
+              <div className="max-w-prose whitespace-pre-wrap break-words text-sm leading-7 text-slate-700">
+                {activePart.content}
+              </div>
+            ) : (
+              <p className="m-0 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600">
+                This part has no separate reading passage. Review the answers alongside the questions.
+              </p>
+            )}
+
+            {activePart?.groups?.filter((group) => group.image_url).map((group) => (
+              <figure key={group.id} className="mt-5">
+                <img
+                  src={group.image_url}
+                  alt="Reading resource"
+                  className="h-auto max-w-full rounded-lg border border-slate-200"
+                />
+              </figure>
+            ))}
+          </section>
+
+          <section
+            aria-labelledby="answer-review-heading"
+            className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm md:p-6"
+          >
+            <div className="mb-5 flex items-center gap-2 border-b border-slate-100 pb-3">
+              <ReadOutlined className="text-orange-500 text-lg" />
+              <Title id="answer-review-heading" level={5} style={{ margin: 0, color: '#1e293b' }}>
+                Answer review
+              </Title>
+            </div>
+
             <ProgressSummaryBar
               correct={activeCorrect}
               incorrect={activeIncorrect}
               skipped={activeSkipped}
               skillColor="orange"
             />
-            
+
             {renderReviewQuestions(activePart?.groups)}
-          </div>
+          </section>
         </div>
 
       </Content>

@@ -2,7 +2,7 @@ import os
 import urllib.request 
 import tempfile    
 from sqlalchemy.orm import joinedload
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 from app.core.database import SessionLocal
 from app.core.AI.speaking_grading import IELTS_Speaking_Grader
@@ -11,10 +11,47 @@ from .utils import SpeakingUtils
 
 class SpeakingGradingService:
     @staticmethod
+    def recover_expired_jobs():
+        """Resume submitted jobs whose request background task was interrupted."""
+        cutoff = datetime.now(timezone.utc) - timedelta(minutes=5)
+        db = SessionLocal()
+        try:
+            submission_ids = [row[0] for row in db.query(SpeakingSubmission.id).filter(
+                SpeakingSubmission.status == SpeakingStatus.SUBMITTED.value,
+                SpeakingSubmission.submitted_at <= cutoff,
+            ).order_by(SpeakingSubmission.submitted_at.asc()).limit(100).all()]
+        except Exception as e:
+            print(f"[AI RECOVERY ERROR] Could not find pending Speaking submissions: {e}")
+            return
+        finally:
+            db.close()
+
+        if submission_ids:
+            print(f"[AI RECOVERY] Resuming {len(submission_ids)} pending Speaking submission(s)...")
+
+        for submission_id in submission_ids:
+            SpeakingGradingService.process_ai_grading(submission_id)
+
+    @staticmethod
     def process_ai_grading(submission_id: int):
         print(f"[AI START] Grading Speaking Submission #{submission_id}...")
         db = SessionLocal()
+        sub = None
         try:
+            # Claim the submission atomically so the request task and recovery
+            # scheduler cannot grade the same submission at the same time.
+            claimed = db.query(SpeakingSubmission).filter(
+                SpeakingSubmission.id == submission_id,
+                SpeakingSubmission.status == SpeakingStatus.SUBMITTED.value,
+            ).update(
+                {SpeakingSubmission.status: SpeakingStatus.GRADING.value},
+                synchronize_session=False,
+            )
+            db.commit()
+            if not claimed:
+                print(f"[AI SKIP] Speaking Submission #{submission_id} is no longer pending.")
+                return
+
             sub = db.query(SpeakingSubmission).options(
                 joinedload(SpeakingSubmission.answers)
                 .joinedload(SpeakingQuestionAnswer.question)
@@ -23,9 +60,6 @@ class SpeakingGradingService:
 
             if not sub:
                 return
-
-            sub.status = SpeakingStatus.GRADING.value
-            db.commit()
 
             grader = IELTS_Speaking_Grader()
 
@@ -106,8 +140,17 @@ class SpeakingGradingService:
         except Exception as e:
             print(f"[AI ERROR] Speaking Grading: {e}")
             try:
-                sub.status = SpeakingStatus.ERROR.value
-                sub.overall_feedback = f"System Error during grading: {str(e)}"
+                if sub:
+                    sub.status = SpeakingStatus.ERROR.value
+                    sub.overall_feedback = f"System Error during grading: {str(e)}"
+                else:
+                    db.query(SpeakingSubmission).filter(
+                        SpeakingSubmission.id == submission_id,
+                        SpeakingSubmission.status == SpeakingStatus.GRADING.value,
+                    ).update({
+                        SpeakingSubmission.status: SpeakingStatus.ERROR.value,
+                        SpeakingSubmission.overall_feedback: f"System Error during grading: {str(e)}",
+                    }, synchronize_session=False)
                 db.commit()
             except:
                 db.rollback()

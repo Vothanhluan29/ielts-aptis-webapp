@@ -22,12 +22,12 @@ export const NotificationProvider = ({ children }) => {
 
   useEffect(() => {
     fetchNotifications();
-    let wsUrl = import.meta.env.VITE_WS_URL;
-    if (!wsUrl) {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api';
-      wsUrl = apiUrl.replace(/^http/, 'ws');
-    }
-    const ws = new WebSocket(`${wsUrl}/notifications/ws`);
+    const configuredWsUrl = import.meta.env.VITE_WS_URL;
+    const apiUrl = import.meta.env.VITE_API_BASE_URL || '/api';
+    const resolvedApiUrl = new URL(apiUrl, window.location.origin);
+    resolvedApiUrl.protocol = resolvedApiUrl.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsBaseUrl = (configuredWsUrl || resolvedApiUrl.origin + resolvedApiUrl.pathname).replace(/\/$/, '');
+    const ws = new WebSocket(`${wsBaseUrl}/notifications/ws`);
 
     ws.onmessage = (event) => {
       try {
