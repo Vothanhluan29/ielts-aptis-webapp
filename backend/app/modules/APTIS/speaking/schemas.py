@@ -1,4 +1,4 @@
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import List, Optional, Any, Union, Dict
 from datetime import datetime
 import json
@@ -225,12 +225,20 @@ class AdminAptisSpeakingPagingResponse(BaseModel):
 
 # ==================== 7. MANUAL GRADING REQUEST ====================
 class PartGradeRequest(BaseModel):
-    part_number: int
-    score: int
+    part_number: int = Field(ge=1, le=4)
+    score: int = Field(ge=0)
     comments: Optional[str] = ""
 
+    @model_validator(mode='after')
+    def validate_part_score_range(self):
+        max_scores = {1: 5, 2: 10, 3: 15, 4: 20}
+        max_score = max_scores[self.part_number]
+        if self.score > max_score:
+            raise ValueError(f"Part {self.part_number} score cannot exceed {max_score}")
+        return self
+
 class SpeakingGradeRequest(BaseModel):
-    total_score: int
+    total_score: int = Field(ge=0, le=50)
     cefr_level: str
     overall_feedback: Optional[str] = None
-    part_feedbacks: List[PartGradeRequest] 
+    part_feedbacks: List[PartGradeRequest]

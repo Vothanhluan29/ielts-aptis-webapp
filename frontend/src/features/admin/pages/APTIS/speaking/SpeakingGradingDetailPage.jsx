@@ -167,7 +167,7 @@ const SpeakingGradingDetailPage = () => {
                   return (
                     <div key={sec.key} className={`p-3 rounded-md border ${theme.bg} ${theme.border}`}>
                       <div className="flex justify-between items-center mb-1">
-                        <Text strong className={`text-sm ${theme.text}`}>{sec.title}</Text>
+                        <Text strong className={`text-sm ${theme.text}`}>{sec.title} <span className="font-normal opacity-70">(/{sec.max})</span></Text>
                         <div className="flex items-center gap-3 w-1/2">
                           <Slider 
                             min={0} max={sec.max} value={grading[sec.key]} 

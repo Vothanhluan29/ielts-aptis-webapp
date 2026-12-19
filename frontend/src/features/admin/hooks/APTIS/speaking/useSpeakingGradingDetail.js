@@ -13,10 +13,15 @@ export const themeColors = {
 
 export const gradingSections = [
   { key: 'p1', title: 'Part 1', max: 5, colorKey: 'blue' },
-  { key: 'p2', title: 'Part 2', max: 5, colorKey: 'green' },
+  { key: 'p2', title: 'Part 2', max: 10, colorKey: 'green' },
   { key: 'p3', title: 'Part 3', max: 15, colorKey: 'orange' },
-  { key: 'p4', title: 'Part 4', max: 25, colorKey: 'purple' },
+  { key: 'p4', title: 'Part 4', max: 20, colorKey: 'purple' },
 ];
+
+const clampPartScore = (partNumber, score) => {
+  const maxScore = gradingSections[partNumber - 1].max;
+  return Math.min(maxScore, Math.max(0, Number(score) || 0));
+};
 
 /**
  * Parse audio_url (có thể là JSON list hoặc URL đơn thuần) thành mảng URL hợp lệ.
@@ -64,10 +69,10 @@ export const useSpeakingGradingDetail = () => {
       if (data.status === 'GRADED') {
         const getAnswer = (p) => data.answers?.find(a => a.part_number === p) || {};
         setGrading({
-          p1: getAnswer(1).part_score || 0, 
-          p2: getAnswer(2).part_score || 0,
-          p3: getAnswer(3).part_score || 0, 
-          p4: getAnswer(4).part_score || 0,
+          p1: clampPartScore(1, getAnswer(1).part_score),
+          p2: clampPartScore(2, getAnswer(2).part_score),
+          p3: clampPartScore(3, getAnswer(3).part_score),
+          p4: clampPartScore(4, getAnswer(4).part_score),
           feedback: {
             p1: getAnswer(1).admin_feedback || "", 
             p2: getAnswer(2).admin_feedback || "",
